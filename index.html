@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulazione ricerca fornitori e RFQ</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --surface2: #f9f9f9;
+      --border: #d8d8d8;
+      --border2: #c0c0c0;
+      --text: #1a1a1a;
+      --text2: #5a5a5a;
+      --text3: #9a9a9a;
+      --accent: #00aabb;
+      --accent-dk: #008899;
+      --green: #1a7f4b;
+      --blue: #1a5fa8;
+      --amber: #a06a00;
+      --purple: #6a3a9a;
+      --red: #c0392b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      --radius: 4px;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 1rem;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      color: #111;
+    }
+
+    .title p {
+      margin: 4px 0 0;
+      color: var(--text2);
+      font-size: 13px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 3px;
+      white-space: nowrap;
+      background: var(--surface2);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 0.8fr 1.4fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      font-weight: 500;
+    }
+
+    .panel-body { padding: 1rem 1.125rem; }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      font-weight: 500;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 138px;
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 9px 10px;
+      resize: vertical;
+      font-family: 'Figtree', sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: none;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-family: 'Figtree', sans-serif;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    button {
+      border-radius: 3px;
+      padding: 7px 14px;
+      font-family: 'Figtree', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background .15s, color .15s, border-color .15s, transform .1s;
+      white-space: nowrap;
+    }
+
+    button:active { transform: scale(.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover { background: var(--accent-dk); border-color: var(--accent-dk); }
+
+    .btn-secondary {
+      background: #e6f7f9;
+      color: var(--accent-dk);
+      border-color: var(--accent);
+    }
+
+    .btn-secondary:hover { background: #d7f1f4; }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .chat {
+      margin-top: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px;
+    }
+
+    .message {
+      max-width: 94%;
+      padding: 8px 10px;
+      border-radius: 3px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.42;
+      border: 1px solid var(--border);
+    }
+
+    .message.user {
+      margin-left: auto;
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .message.assistant { background: white; color: var(--text2); }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--green);
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .supplier-row {
+      display: grid;
+      grid-template-columns: 28px 1.4fr 0.7fr 0.8fr 0.6fr;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--surface);
+      transition: background .15s, border-color .15s;
+    }
+
+    .supplier-row:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+
+    .supplier-row.selected {
+      border-color: var(--accent);
+      background: #e6f7f9;
+    }
+
+    .supplier-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .output-panel {
+      display: none;
+    }
+
+    .output-panel.visible {
+      display: block;
+    }
+
+    .supplier-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+
+    .erp-status {
+      display: inline-block;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      line-height: 1.4;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text2);
+    }
+
+    .erp-status.qualified {
+      border-color: var(--green);
+      background: #e8f5ee;
+      color: var(--green);
+    }
+
+    .erp-status.new {
+      border-color: var(--amber);
+      background: #f8f2e0;
+      color: var(--amber);
+    }
+
+    .supplier-name {
+      font-weight: 600;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+
+    .product-spec {
+      color: var(--text2);
+      font-size: 12px;
+    }
+
+    .price {
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .meta {
+      color: var(--text3);
+      font-size: 11px;
+      margin-top: 3px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .trust {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trust-score {
+      font-weight: 600;
+      color: var(--green);
+      min-width: 38px;
+    }
+
+    .bar {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+      width: 78px;
+      border: 1px solid var(--border);
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: inherit;
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      border: 1px solid var(--accent);
+      background: #e6f7f9;
+      color: var(--accent-dk);
+      white-space: nowrap;
+    }
+
+    .proposal {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: none;
+    }
+
+    .proposal.visible { display: block; }
+
+    .proposal-card {
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      border-radius: 3px;
+      padding: 1rem;
+    }
+
+    .proposal-card h2 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .proposal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .kpi {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 12px;
+      position: relative;
+    }
+
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .kpi small {
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .email-box {
+      margin-top: 12px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1rem;
+      display: none;
+    }
+
+    .email-box.visible { display: block; }
+
+    .email-box h3 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .email-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .email-card {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--surface);
+      padding: 12px;
+    }
+
+    .email-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .email-title {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .email-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--amber);
+    }
+
+    .status-dot.certified { background: var(--green); }
+
+    .recipient-input {
+      width: 100%;
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-family: 'Figtree', sans-serif;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .sent-popup {
+      position: fixed;
+      left: 50%;
+      top: 24px;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: white;
+      padding: 10px 18px;
+      border-radius: 3px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,.16);
+      display: none;
+      z-index: 999;
+    }
+
+    .sent-popup.visible { display: block; }
+
+    .email-meta {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      gap: 7px 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .email-meta strong {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    .email-body {
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.55;
+      background: white;
+      border-radius: 3px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      color: var(--text2);
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .supplier-row { grid-template-columns: 28px 1fr; }
+      .supplier-row > .price,
+      .supplier-row > .trust,
+      .supplier-row > .pill { grid-column: 3; }
+      .proposal-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: .875rem; }
+      header { align-items: flex-start; flex-direction: column; }
+      .filters, .proposal-grid, .email-meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="title">
+        <h1>Procurement AI Demo</h1>
+        <p>Simulazione ricerca fornitori, selezione risultati, RFQ e proposta email.</p>
+      </div>
+      <div class="badge">Workflow: ricerca → RFQ → email</div>
+    </header>
+
+    <section class="grid">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Prompt di input</h2>
+          <span class="status"><span class="dot"></span>Pronto</span>
+        </div>
+        <div class="panel-body">
+          <label for="prompt">Richiesta acquisto</label>
+          <textarea id="prompt">ricerca fornitori del prodotto pavimento laminato extra resistente rovere assi americane</textarea>
+
+          <div class="filters">
+            <div>
+              <label for="qty">Quantità (mq)</label>
+              <input id="qty" type="number" value="150" min="1" />
+            </div>
+            <div>
+              <label for="delivery">Consegna richiesta</label>
+              <input id="delivery" type="text" value="10 giorni" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" onclick="simulateSearch()">Avvia ricerca</button>
+            <button class="btn-secondary" onclick="selectTopSuppliers()">Seleziona migliori</button>
+            <button class="btn-ghost" onclick="clearSelection()">Pulisci</button>
+          </div>
+
+          <div class="chat" aria-label="Chat simulata">
+            <div class="message user" id="chatUser">ricerca fornitori del prodotto pavimento laminato extra resistente rovere assi americane</div>
+            <div class="message assistant" id="chatAssistant">Ho trovato 5 possibili fornitori. Seleziona le righe di interesse e genera una RFQ.</div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel output-panel" id="outputPanel">
+        <div class="panel-head">
+          <h2>Output fornitori</h2>
+          <button class="btn-primary" onclick="generateRFQ()">Genera RFQ per righe selezionate</button>
+        </div>
+        <div class="panel-body">
+          <div class="results" id="results"></div>
+
+          <div class="proposal" id="proposal">
+            <div class="proposal-card">
+              <h2 style="margin:0 0 8px">Prima proposta RFQ</h2>
+              <p style="margin:0;color:var(--text2)">Bozza generata sui fornitori selezionati.</p>
+
+              <div class="proposal-grid">
+                <div class="kpi"><small>RFQ</small><strong id="rfqId">-</strong></div>
+                <div class="kpi"><small>Righe selezionate</small><strong id="rfqRows">-</strong></div>
+                <div class="kpi"><small>Quantità</small><strong id="rfqQty">-</strong></div>
+                <div class="kpi"><small>Scadenza risposta</small><strong id="rfqDeadline">-</strong></div>
+              </div>
+
+              <div id="proposalText" class="email-body"></div>
+
+              <div class="actions">
+                <button class="btn-primary" onclick="generateEmail()">Genera invio email</button>
+                <button class="btn-secondary" onclick="copyRFQ()">Copia RFQ</button>
+              </div>
+
+              <div class="email-box" id="emailBox">
+                <h3 style="margin-top:0">Email proposta</h3>
+                <div class="email-list" id="emailList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const suppliers = [
+      {
+        id: 1,
+        name: "Laminati Pro S.r.l.",
+        email: "sales@laminatipro.example",
+        spec: "Rovere Asse Americano, AC5 extra resistente, 12mm",
+        price: 24.50,
+        delivery: "5-7 gg",
+        trust: 96,
+        tag: "Best match",
+        erpStatus: "qualificato ERP",
+        erpClass: "qualified",
+        emailCheck: "certificato"
+      },
+      {
+        id: 2,
+        name: "WoodSolutions Italia",
+        email: "rfq@woodsolutions.example",
+        spec: "Rovere Americano, alta densità, bisellato, 10mm",
+        price: 21.90,
+        delivery: "8-10 gg",
+        trust: 92,
+        tag: "Qualità certificata",
+        erpStatus: "qualificato ERP",
+        erpClass: "qualified",
+        emailCheck: "certificato"
+      },
+      {
+        id: 3,
+        name: "EdilMarket Supplies",
+        email: "ordini@edilmarket.example",
+        spec: "Laminato Rovere, uso intensivo, standard 8mm",
+        price: 18.50,
+        delivery: "12 gg",
+        trust: 88,
+        tag: "Prezzo competitivo",
+        erpStatus: "nuovo",
+        erpClass: "new",
+        emailCheck: "da verificare"
+      },
+      {
+        id: 4,
+        name: "Pavimenti & Design Group",
+        email: "quotes@pvdgroup.example",
+        spec: "Rovere Americano spazzolato, AC5, 12mm",
+        price: 28.00,
+        delivery: "4-6 gg",
+        trust: 85,
+        tag: "Consegna rapida",
+        erpStatus: "qualificato ERP",
+        erpClass: "qualified",
+        emailCheck: "certificato"
+      },
+      {
+        id: 5,
+        name: "Global Floor Distribution",
+        email: "info@globalfloor.example",
+        spec: "Laminato Rovere Assi, resistente umidità, 10mm",
+        price: 22.20,
+        delivery: "15 gg",
+        trust: 75,
+        tag: "Alternativa",
+        erpStatus: "nuovo",
+        erpClass: "new",
+        emailCheck: "da verificare"
+      }
+    ];
+
+    function euro(value) {
+      return value.toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+    }
+
+    function renderResults() {
+      const results = document.getElementById("results");
+      results.innerHTML = suppliers.map(s => `
+        <div class="supplier-row" id="row-${s.id}">
+          <input type="checkbox" data-id="${s.id}" onchange="toggleRow(${s.id})" />
+          <div>
+            <div class="supplier-name">${s.name}</div>
+            <div class="product-spec">${s.spec}</div>
+            <div class="supplier-info">
+              <span class="meta">Consegna: ${s.delivery}</span>
+              <span class="erp-status ${s.erpClass}">${s.erpStatus}</span>
+            </div>
+          </div>
+          <div>
+            <div class="price">${euro(s.price)}/mq</div>
+            <div class="meta">prezzo unitario</div>
+          </div>
+          <div class="trust">
+            <span class="trust-score">${s.trust}%</span>
+            <span class="bar"><span style="width:${s.trust}%"></span></span>
+          </div>
+          <span class="pill">${s.tag}</span>
+        </div>
+      `).join("");
+    }
+
+    function selectedSuppliers() {
+      return Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+        .map(cb => suppliers.find(s => s.id === Number(cb.dataset.id)));
+    }
+
+    function toggleRow(id) {
+      const row = document.getElementById(`row-${id}`);
+      const cb = row.querySelector('input[type="checkbox"]');
+      row.classList.toggle("selected", cb.checked);
+    }
+
+    function simulateSearch() {
+      const prompt = document.getElementById("prompt").value.trim();
+      document.getElementById("chatUser").textContent = prompt;
+      document.getElementById("chatAssistant").textContent = "Ricerca completata: ho filtrato fornitori con pavimento laminato Rovere Assi Americani.";
+      document.getElementById("outputPanel").classList.add("visible");
+      renderResults();
+      document.getElementById("proposal").classList.remove("visible");
+      document.getElementById("emailBox").classList.remove("visible");
+    }
+
+    function selectTopSuppliers() {
+      if (!document.getElementById("outputPanel").classList.contains("visible")) {
+        simulateSearch();
+      }
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.querySelectorAll('.supplier-row').forEach(row => row.classList.remove('selected'));
+      suppliers.filter(s => s.trust >= 88).forEach(s => {
+        const cb = document.querySelector(`input[data-id="${s.id}"]`);
+        if (cb) {
+          cb.checked = true;
+          toggleRow(s.id);
+        }
+      });
+      document.getElementById("chatAssistant").textContent = "Ho selezionato i fornitori con affidabilità pari o superiore all'88%.";
+    }
+
+    function clearSelection() {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.querySelectorAll('.supplier-row').forEach(row => row.classList.remove('selected'));
+      document.getElementById("results").innerHTML = "";
+      document.getElementById("proposal").classList.remove("visible");
+      document.getElementById("emailBox").classList.remove("visible");
+      document.getElementById("outputPanel").classList.remove("visible");
+      document.getElementById("chatAssistant").textContent = "Output cancellato. Avvia nuova ricerca.";
+    }
+
+    function deadlineDate() {
+      const d = new Date();
+      d.setDate(d.getDate() + 5);
+      return d.toLocaleDateString("it-IT");
+    }
+
+    function generateRFQ() {
+      let selected = selectedSuppliers();
+      if (selected.length === 0) { alert("Seleziona almeno un fornitore"); return; }
+
+      const qty = document.getElementById("qty").value || "150";
+      const delivery = document.getElementById("delivery").value || "10 giorni";
+      const rfqId = "RFQ-LAM-2026";
+      const deadline = deadlineDate();
+      const rows = selected.map(s => `• ${s.name} — ${s.spec} — ${euro(s.price)}/mq`).join("\n");
+
+      document.getElementById("rfqId").textContent = rfqId;
+      document.getElementById("rfqRows").textContent = selected.length;
+      document.getElementById("rfqQty").textContent = qty + " mq";
+      document.getElementById("rfqDeadline").textContent = deadline;
+
+      document.getElementById("proposalText").textContent =
+`Oggetto: Richiesta Quotazione Pavimento Laminato
+
+Specifiche:
+Pavimento laminato, Rovere, assi americane, extra resistente (AC5 richiesto).
+
+Quantità: ${qty} mq
+Consegna desiderata: ${delivery}
+Scadenza risposta: ${deadline}
+
+Fornitori selezionati:
+${rows}
+
+Informazioni richieste:
+- Prezzo al mq e scontistica per quantità;
+- Disponibilità a magazzino;
+- Scheda tecnica (classe di resistenza);
+- Costi trasporto.`;
+
+      document.getElementById("proposal").classList.add("visible");
+      document.getElementById("emailBox").classList.remove("visible");
+      document.getElementById("chatAssistant").textContent = `RFQ ${rfqId} pronta.`;
+    }
+
+    function generateEmail() {
+      const selected = selectedSuppliers();
+      const qty = document.getElementById("qty").value || "150";
+      const delivery = document.getElementById("delivery").value || "10 giorni";
+      const deadline = deadlineDate();
+      const subject = "Richiesta Quotazione Pavimento Laminato Rovere";
+
+      const emailList = document.getElementById("emailList");
+      emailList.innerHTML = selected.map(target => {
+        const body = `Buongiorno,
+
+siamo interessati all'acquisto di pavimento laminato (Rovere, assi americane, alta resistenza - AC5) per un totale di ${qty} mq.
+
+Potreste gentilmente fornirci:
+1. quotazione al mq;
+2. tempi di consegna previsti;
+3. scheda tecnica del prodotto.
+
+Consegna desiderata entro: ${delivery}.
+Gradiremmo un riscontro entro il ${deadline}.
+
+Cordiali saluti,
+Ufficio Acquisti`;
+        return `
+          <div class="email-card">
+            <div class="email-card-head">
+              <div class="email-title">${target.name}</div>
+              <div class="email-status"><span class="status-dot ${target.emailCheck === 'certificato' ? 'certified' : ''}"></span>${target.emailCheck}</div>
+            </div>
+            <div class="email-meta">
+              <strong>A:</strong><span>${target.email}</span>
+              <strong>Oggetto:</strong><span>${subject}</span>
+            </div>
+            <div class="email-body">${body}</div>
+            <div class="actions">
+              <button class="btn-primary" onclick="markSent('${target.name}')">Invio Email</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("emailBox").classList.add("visible");
+    }
+
+    function copyRFQ() {
+      navigator.clipboard.writeText(document.getElementById("proposalText").textContent);
+      document.getElementById("chatAssistant").textContent = "Testo RFQ copiato.";
+    }
+
+    function markSent(name) {
+      let popup = document.getElementById("sentPopup");
+      if (!popup) {
+        popup = document.createElement("div");
+        popup.id = "sentPopup";
+        popup.className = "sent-popup";
+        document.body.appendChild(popup);
+      }
+      popup.textContent = "Email inviata a " + name;
+      popup.classList.add("visible");
+      setTimeout(() => popup.classList.remove("visible"), 2000);
+    }
+  </script>
+</body>
+</html>
